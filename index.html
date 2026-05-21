@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Игра ИИсус | Церковь Кнопки</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Стили для блоков */
+        .counter, .level-rank, .order-of-glory, .starter-kit, .bonus-links, .contact, .prize-banner,
+        .shop-block, .booster-block, .referral-block, .daily-bonus {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .counter-value {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .main-button {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            border: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin: 20px auto;
+            display: block;
+        }
+
+        .main-button:active { transform: scale(0.95); }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-danger { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .btn-warning { background: linear-gradient(135deg, #f7971e 0%, #ffd200 100%); }
+        .btn-info { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); }
+
+        .flex-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
+
+        input, .lottery-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            margin: 10px 0;
+            font-size: 1rem;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            color: black;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 80%;
+            overflow: auto;
+        }
+        .modal-close {
+            float: right;
+            font-size: 28px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🙏 Игра ИИсус 🙏</h1>
+
+    <!-- Баннер с главным призом -->
+    <div class="prize-banner">
+        <h3>🏆 ГЛАВНЫЙ ПРИЗ 🏆</h3>
+        <p><strong>Первый, кто наберет 100 000 000 XSD получит ЛАБОРДЖИНИ!</strong></p>
+        <div class="prize-progress">
+            <div>Прогресс: <span id="progressText">0%</span></div>
+            <div class="prize-progress-bar"><div class="prize-progress-fill" id="progressBar" style="width:0%"></div></div>
+        </div>
+    </div>
+
+    <!-- Счётчик -->
+    <div class="counter">
+        <div class="counter-label">Христодолары (XSD)</div>
+        <div class="counter-value" id="christodollars">0</div>
+    </div>
+
+    <!-- Уровни и ранг -->
+    <div class="level-rank">
+        <div class="level-info">
+            <div>Уровень: <span id="playerLevel">1</span>  |  Звание: <span id="playerRank">Рядовой</span></div>
+            <div>До след. уровня: <span id="nextLevelXSD">0</span> XSD</div>
+        </div>
+        <div class="level-progress"><div class="level-progress-fill" id="levelProgressBar" style="width:0%"></div></div>
+    </div>
+
+    <!-- Кнопка клика -->
+    <button class="main-button" id="mainButton">✝️<br>Нажми!</button>
+
+    <!-- Блок покупки за рубли (пароли) -->
+    <div class="shop-block">
+        <h3>💰 ПОКУПКА ЗА РУБЛИ (ПАРОЛИ)</h3>
+        <div class="flex-buttons">
+            <button class="btn btn-warning" onclick="showBuyModal('50 млн XSD', 1000, 'million50')">50 млн XSD → 1000 ₽</button>
+            <button class="btn btn-warning" onclick="showBuyModal('Христобол (сила клика +5)', 200, 'hristobol')">Христобол → 200 ₽</button>
+            <button class="btn btn-warning" onclick="showBuyModal('Христомеч (+500 XSD/мин)', 200, 'hristomech')">Христомеч → 200 ₽</button>
+            <button class="btn btn-warning" onclick="showBuyModal('Щит веры (защита)', 100, 'faithshield')">Щит веры → 100 ₽</button>
+            <button class="btn btn-warning" onclick="showBuyModal('Крылья архангела (x2 виральность)', 150, 'archangel')">Крылья → 150 ₽</button>
+        </div>
+        <div style="margin-top: 10px;">
+            <input type="text" id="secretPasswordInput" placeholder="Введите секретный пароль" style="width: 70%;">
+            <button class="btn btn-info" onclick="activateSecretBonus()">Активировать</button>
+        </div>
+        <p style="font-size: 12px; margin-top: 10px;">💬 Оплати любую сумму на номер <strong>8 960 947 15 79</strong> (Сбер, Т-Банк) и получи пароль в Telegram/WhatsApp. После ввода пароля бонус зачислится.</p>
+    </div>
+
+    <!-- Блок тапок (бустеры на время) -->
+    <div class="booster-block">
+        <h3>👟 ТАПОЛКИ (ВРЕМЕННЫЕ БУСТЕРЫ)</h3>
+        <div class="flex-buttons">
+            <button class="btn" onclick="showBuyModal('Железная тапка (x2 клик на 1 час)', 50, 'tapkanormal')">Железная тапка → 50 ₽</button>
+            <button class="btn btn-danger" onclick="showBuyModal('Золотая супер-тапка (x10 клик на 10 мин)', 200, 'tapkanuke')">Золотая тапка → 200 ₽</button>
+        </div>
+        <div id="boosterStatus" style="margin-top: 10px; font-size: 14px;">🎯 Активные бустеры: нет</div>
+    </div>
+
+    <!-- Ежедневный бонус -->
+    <div class="daily-bonus">
+        <h3>📅 Ежедневный бонус</h3>
+        <button class="btn btn-success" id="dailyBonusBtn" onclick="claimDailyBonus()">Забрать бонус</button>
+        <div id="dailyStatus">Сегодня ещё не забирали</div>
+    </div>
+
+    <!-- Реферальная система -->
+    <div class="referral-block">
+        <h3>👥 ПРИВЕДИ ДРУГА</h3>
+        <div>Твой реферальный код: <strong id="refCode">загрузка...</strong></div>
+        <button class="btn btn-info" onclick="copyRefCode()">Копировать код</button>
+        <button class="btn btn-warning" onclick="showReferralBonus()">Друг ввел код? Получить бонус 10 000 XSD</button>
+        <div id="refBonusInfo" style="font-size: 12px; margin-top: 8px;">За каждого друга, введшего твой код, ты получишь 10 000 XSD. Код вводится при первом входе.</div>
+    </div>
+
+    <!-- Обычные кнопки (Иисус, Отче наш, и т.д.) -->
+    <div class="button-group">
+        <button class="btn btn-primary" onclick="showJesus()">👁️ Увидеть Иисуса</button>
+        <button class="btn btn-success" id="prayerButton" onclick="showPrayer()">🙏 Отче наш (+1000 XSD)</button>
+        <button class="btn btn-warning" onclick="showDonate()">💰 Пожертвовать</button>
+        <button class="btn btn-info" onclick="showLottery()">🎰 Лотерея (300 руб)</button>
+        <button class="btn btn-success" onclick="showChristianTetris()">🎮 Христианский Тетрис</button>
+        <button class="btn btn-crypto" onclick="showCurrencyConverter()">💱 Конвертер валют</button>
+    </div>
+
+    <!-- Набор новичка (оставляем) -->
+    <div class="starter-kit">
+        <h3>📦 Набор новичка</h3>
+        <div class="starter-kit-info">Выполни задания и получи XSD. Селфи отправляй в <a href="https://t.me/coinjesuslife" target="_blank">Telegram чат</a>.</div>
+        <div class="starter-kit-task"><span>📸 Селфи на фоне Храма</span><span>+100 000 XSD</span><button class="starter-kit-btn" onclick="claimReward('templeSelfie',100000,'Селфи на фоне Храма?')">Получить</button></div>
+        <div class="starter-kit-task"><span>📖 Селфи с Библией</span><span>+50 000 XSD</span><button class="starter-kit-btn" onclick="claimReward('bibleSelfie',50000,'Селфи с Библией?')">Получить</button></div>
+        <div class="starter-kit-task"><span>🖼️ Аватарка ВК с храмом</span><span>+50 000 XSD</span><button class="starter-kit-btn" onclick="claimReward('vkAvatar',50000,'Аватарка с храмом?')">Получить</button></div>
+        <div class="starter-kit-task"><span>⛪ Сходи на службу</span><span>+50 000 XSD</span><button class="starter-kit-btn" onclick="claimReward('service',50000,'Посетили службу?')">Получить</button></div>
+    </div>
+
+    <!-- Орден Славы (оставляем) -->
+    <div class="order-of-glory">
+        <h3>🏅 Орден Славы</h3>
+        <div class="order-info">Селфи у Золотого креста → +1 000 000 XSD</div>
+        <input type="password" id="orderPassword" placeholder="Введите пароль" style="width:80%">
+        <button class="btn btn-warning" onclick="claimOrderOfGlory()">Получить Орден</button>
+    </div>
+
+    <!-- Бонусные ссылки (убрали Лесную сказку, добавили секретный канал) -->
+    <div class="bonus-links">
+        <h3>🔗 Бонусные ссылки:</h3>
+        <a href="https://t.me/coinjesuslife" target="_blank" class="bonus-link" onclick="bonusClick(event,'Telegram чат',7000)">💬 Telegram чат (+7000 XSD)</a>
+        <a href="https://t.me/+8Rs4QJdrJNU1MWEy" target="_blank" class="bonus-link" onclick="bonusClick(event,'Секретный канал',15000)">🤫 Секретный канал (+15000 XSD)</a>
+        <a href="https://wa.me/79609421740" target="_blank" class="bonus-link" onclick="bonusClick(event,'WhatsApp',5000)">📱 WhatsApp Автора (+5000 XSD)</a>
+        <a href="https://www.tiktok.com" target="_blank" class="bonus-link" onclick="bonusClick(event,'TikTok',3000)">🎵 TikTok (+3000 XSD)</a>
+        <a href="https://m.vk.com/club231774700" target="_blank" class="bonus-link" onclick="bonusClick(event,'ВК',3000)">📱 ВКонтакте (+3000 XSD)</a>
+    </div>
+
+    <div class="contact">
+        <strong>📞 Контакты автора:</strong><br>
+        Номер для оплаты: <strong>8 960 947 15 79</strong> (Сбер, Т-Банк)<br>
+        Telegram: <a href="https://t.me/coinjesuslife">@coinjesuslife</a>  |  WhatsApp: <a href="https://wa.me/79609421740">написать</a><br>
+        После оплаты напишите – получите секретный пароль!
+    </div>
+</div>
+
+<!-- Модальное окно -->
+<div id="modal" class="modal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <span class="modal-close" onclick="closeModal()">&times;</span>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    // Инициализация Telegram
+    let tg = window.Telegram.WebApp;
+    if (tg) {
+        tg.ready();
+        tg.expand();
+        tg.enableClosingConfirmation();
+        tg.BackButton.show();
+        tg.BackButton.onClick(() => tg.close());
+    }
+
+    // Основные переменные
+    let christodollars = parseInt(localStorage.getItem('christodollars')) || 0;
+    let completedTasks = JSON.parse(localStorage.getItem('completedTasks')) || {};
+    let clickCount = parseInt(localStorage.getItem('clickCount')) || 0;
+
+    // Предметы (постоянные бонусы)
+    let hasHristobol = localStorage.getItem('hasHristobol') === 'true';
+    let hasHristomech = localStorage.getItem('hasHristomech') === 'true';
+    let hasFaithShield = localStorage.getItem('hasFaithShield') === 'true';
+    let hasArchangel = localStorage.getItem('hasArchangel') === 'true';
+
+    // Бустеры на время
+    let boosterMultiplier = 1;
+    let boosterEndTime = parseInt(localStorage.getItem('boosterEndTime')) || 0;
+    let boosterNukeEnd = parseInt(localStorage.getItem('boosterNukeEnd')) || 0;
+
+    // Реферальная система
+    let myReferralCode = localStorage.getItem('myReferralCode');
+    if (!myReferralCode) {
+        let userId = tg ? tg.initDataUnsafe.user?.id : Math.floor(Math.random()*1000000);
+        myReferralCode = 'REF' + userId;
+        localStorage.setItem('myReferralCode', myReferralCode);
+    }
+    let referralBonusClaimed = JSON.parse(localStorage.getItem('referralBonusClaimed')) || [];
+
+    // Ежедневный бонус
+    let lastDaily = parseInt(localStorage.getItem('lastDaily')) || 0;
+    let dailyStreak = parseInt(localStorage.getItem('dailyStreak')) || 0;
+
+    // Функции обновления счёта
+    function updateCounter() {
+        document.getElementById('christodollars').textContent = christodollars.toLocaleString('ru-RU');
+        localStorage.setItem('christodollars', christodollars);
+        // Уровни
+        let level = calculateLevel(christodollars);
+        document.getElementById('playerLevel').textContent = level;
+        document.getElementById('playerRank').textContent = getRank(level);
+        let next = getNextLevelXSD(christodollars, level);
+        document.getElementById('nextLevelXSD').textContent = next.toLocaleString('ru-RU');
+        let progress = ((christodollars - getLevelMin(level)) / (next - getLevelMin(level))) * 100;
+        document.getElementById('levelProgressBar').style.width = Math.min(progress,100)+'%';
+        // Прогресс к Лаборджини
+        let prizeProgress = (christodollars / 100000000) * 100;
+        document.getElementById('progressBar').style.width = Math.min(prizeProgress,100)+'%';
+        document.getElementById('progressText').textContent = prizeProgress.toFixed(6)+'%';
+        // Обновляем статус бустеров
+        updateBoosterUI();
+        // Пассивный доход от Христомеча
+        if (hasHristomech) {
+            let now = Date.now();
+            let lastPassive = parseInt(localStorage.getItem('lastPassive')) || now;
+            if (now - lastPassive >= 60000) {
+                let mins = Math.floor((now - lastPassive) / 60000);
+                if (mins > 0) {
+                    christodollars += mins * 500;
+                    localStorage.setItem('lastPassive', now);
+                    updateCounter();
+                }
+            }
+        }
+    }
+
+    function calculateLevel(xsd) {
+        if (xsd < 10000) return 1;
+        if (xsd < 50000) return 2;
+        if (xsd < 100000) return 3;
+        return 3 + Math.floor((xsd - 100000) / 50000);
+    }
+    function getRank(level) {
+        const ranks = ['Рядовой','Ефрейтор','Младший сержант','Сержант','Старшина','Прапорщик','Лейтенант','Капитан','Майор','Подполковник','Полковник','Генерал'];
+        let idx = Math.floor((level-1)/20);
+        return ranks[Math.min(idx, ranks.length-1)];
+    }
+    function getNextLevelXSD(xsd, level) {
+        if (level===1) return 10000;
+        if (level===2) return 50000;
+        if (level===3) return 100000;
+        return 100000 + (level-2)*50000;
+    }
+    function getLevelMin(level) {
+        if (level===1) return 0;
+        if (level===2) return 10000;
+        if (level===3) return 50000;
+        return 100000 + (level-3)*50000;
+    }
+
+    // Клик
+    function clickMain() {
+        let gain = 1 + (hasHristobol ? 5 : 0);
+        let mult = 1;
+        let now = Date.now();
+        if (now < boosterEndTime) mult = 2;
+        if (now < boosterNukeEnd) mult = 10;
+        gain = gain * mult;
+        christodollars += gain;
+        clickCount++;
+        localStorage.setItem('clickCount', clickCount);
+        updateCounter();
+        let btn = document.getElementById('mainButton');
+        btn.style.transform = 'scale(0.95)';
+        setTimeout(()=> btn.style.transform = 'scale(1)', 100);
+        if (clickCount % 3 === 0) showGospelQuote();
+    }
+
+    // Покупка за рубли (пароль)
+    function showBuyModal(itemName, priceRub, secretKey) {
+        let msg = `💰 ${itemName}\nСтоимость: ${priceRub} руб.\n\nПосле оплаты на номер 8 960 947 15 79 напишите в Telegram/WhatsApp, получите секретный пароль. Введите его ниже.`;
+        let modal = document.getElementById('modal');
+        let modalBody = document.getElementById('modalBody');
+        modalBody.innerHTML = `
+            <h3>${itemName}</h3>
+            <p>${msg}</p>
+            <input type="text" id="tempSecretInput" placeholder="Введите пароль">
+            <button class="btn" onclick="activateSpecificSecret('${secretKey}')">Активировать</button>
+        `;
+        modal.style.display = 'flex';
+    }
+    function activateSpecificSecret(key) {
+        let input = document.getElementById('tempSecretInput');
+        if (!input) return;
+        let val = input.value.trim();
+        let used = JSON.parse(localStorage.getItem('usedSecrets') || '[]');
+        if (used.includes(val)) { alert('Этот пароль уже использован!'); closeModal(); return; }
+        if (val === 'million50') {
+            if (!used.includes('million50')) {
+                christodollars += 50000000;
+                used.push('million50');
+                localStorage.setItem('usedSecrets', JSON.stringify(used));
+                updateCounter();
+                alert('+50 000 000 XSD!');
+                closeModal();
+            } else { alert('Пароль уже активирован'); closeModal();}
+        } else if (val === 'hristobol') {
+            if (!hasHristobol) {
+                hasHristobol = true;
+                localStorage.setItem('hasHristobol', 'true');
+                alert('Христобол активирован! +5 XSD за клик');
+                closeModal();
+            } else { alert('Уже есть Христобол'); closeModal();}
+        } else if (val === 'hristomech') {
+            if (!hasHristomech) {
+                hasHristomech = true;
+                localStorage.setItem('hasHristomech', 'true');
+                localStorage.setItem('lastPassive', Date.now());
+                alert('Христомеч активирован! +500 XSD в минуту');
+                closeModal();
+            } else { alert('Уже есть Христомеч'); closeModal();}
+        } else if (val === 'faithshield') {
+            if (!hasFaithShield) {
+                hasFaithShield = true;
+                localStorage.setItem('hasFaithShield', 'true');
+                alert('Щит веры активирован! (защита от штрафов)');
+                closeModal();
+            } else { alert('Щит уже есть'); closeModal();}
+        } else if (val === 'archangel') {
+            if (!hasArchangel) {
+                hasArchangel = true;
+                localStorage.setItem('hasArchangel', 'true');
+                alert('Крылья архангела: виральность удвоена (пока просто бонус +10000 XSD)');
+                christodollars += 10000;
+                updateCounter();
+                closeModal();
+            } else { alert('Крылья уже есть'); closeModal();}
+        } else if (val === 'tapkanormal') {
+            let now = Date.now();
+            if (now < boosterEndTime) { alert('Уже активна другая тапка, дождитесь окончания'); closeModal(); return; }
+            boosterEndTime = now + 60*60*1000;
+            localStorage.setItem('boosterEndTime', boosterEndTime);
+            alert('Железная тапка активна 1 час! x2 к клику');
+            updateBoosterUI();
+            closeModal();
+        } else if (val === 'tapkanuke') {
+            let now = Date.now();
+            if (now < boosterNukeEnd) { alert('Уже активна супер-тапка'); closeModal(); return; }
+            boosterNukeEnd = now + 10*60*1000;
+            localStorage.setItem('boosterNukeEnd', boosterNukeEnd);
+            alert('Золотая супер-тапка активна 10 минут! x10 к клику');
+            updateBoosterUI();
+            closeModal();
+        } else {
+            alert('Неверный пароль');
+        }
+    }
+    function activateSecretBonus() {
+        let input = document.getElementById('secretPasswordInput');
+        if (!input) return;
+        let val = input.value.trim();
+        if (!val) return;
+        let used = JSON.parse(localStorage.getItem('usedSecrets') || '[]');
+        if (used.includes(val)) { alert('Пароль уже использован'); input.value=''; return; }
+        // Обработка всех возможных паролей (аналогично)
+        if (val === 'million50') {
+            christodollars += 50000000;
+            used.push('million50');
+            localStorage.setItem('usedSecrets', JSON.stringify(used));
+            updateCounter();
+            alert('+50 000 000 XSD');
+        } else if (val === 'hristobol') {
+            if (!hasHristobol) { hasHristobol=true; localStorage.setItem('hasHristobol','true'); alert('Христобол активирован'); }
+            else alert('Уже есть');
+        } else if (val === 'hristomech') {
+            if (!hasHristomech) { hasHristomech=true; localStorage.setItem('hasHristomech','true'); localStorage.setItem('lastPassive',Date.now()); alert('Христомеч активирован'); }
+            else alert('Уже есть');
+        } else if (val === 'faithshield') {
+            if (!hasFaithShield) { hasFaithShield=true; localStorage.setItem('hasFaithShield','true'); alert('Щит веры активирован'); }
+            else alert('Уже есть');
+        } else if (val === 'archangel') {
+            if (!hasArchangel) { hasArchangel=true; localStorage.setItem('hasArchangel','true'); christodollars+=10000; updateCounter(); alert('Крылья активированы +10000 XSD');}
+            else alert('Уже есть');
+        } else if (val === 'tapkanormal') {
+            let now = Date.now();
+            if (now < boosterEndTime) alert('Тапка уже активна');
+            else { boosterEndTime = now + 3600000; localStorage.setItem('boosterEndTime', boosterEndTime); updateBoosterUI(); alert('Железная тапка активирована!'); }
+        } else if (val === 'tapkanuke') {
+            let now = Date.now();
+            if (now < boosterNukeEnd) alert('Супер-тапка уже активна');
+            else { boosterNukeEnd = now + 600000; localStorage.setItem('boosterNukeEnd', boosterNukeEnd); updateBoosterUI(); alert('Золотая тапка активирована!'); }
+        } else {
+            alert('Неверный пароль');
+        }
+        input.value = '';
+    }
+
+    function updateBoosterUI() {
+        let now = Date.now();
+        let status = '';
+        if (now < boosterNukeEnd) status = `🔥 СУПЕР-ТАПКА x10 (ещё ${Math.ceil((boosterNukeEnd-now)/60000)} мин)`;
+        else if (now < boosterEndTime) status = `⚙️ Железная тапка x2 (ещё ${Math.ceil((boosterEndTime-now)/60000)} мин)`;
+        else status = 'нет активных бустеров';
+        document.getElementById('boosterStatus').innerHTML = `🎯 Активные бустеры: ${status}`;
+        // обновляем каждую секунду
+        setTimeout(updateBoosterUI, 1000);
+    }
+
+    // Реферальная система
+    document.getElementById('refCode').innerText = myReferralCode;
+    function copyRefCode() {
+        navigator.clipboard.writeText(myReferralCode);
+        alert('Код скопирован!');
+    }
+    function showReferralBonus() {
+        let friendCode = prompt('Введите реферальный код друга (если он ввел ваш код, вы получите бонус)');
+        if (friendCode && friendCode === myReferralCode) {
+            if (referralBonusClaimed.includes(friendCode)) {
+                alert('Вы уже получали бонус за этого друга');
+                return;
+            }
+            christodollars += 10000;
+            referralBonusClaimed.push(friendCode);
+            localStorage.setItem('referralBonusClaimed', JSON.stringify(referralBonusClaimed));
+            updateCounter();
+            alert('+10 000 XSD за приведённого друга!');
+        } else {
+            alert('Неверный код. Возможно, ваш друг не использовал ваш код при регистрации.');
+        }
+    }
+
+    // Ежедневный бонус
+    function claimDailyBonus() {
+        let now = new Date().toDateString();
+        let last = localStorage.getItem('lastDailyDate') || '';
+        if (last === now) {
+            alert('Сегодня вы уже получали бонус! Завтра будет больше.');
+            return;
+        }
+        let streak = parseInt(localStorage.getItem('dailyStreak')) || 0;
+        let newStreak = (last === new Date(new Date().getTime() - 86400000).toDateString()) ? streak+1 : 1;
+        let bonus = Math.min(100000, 1000 * newStreak);
+        christodollars += bonus;
+        localStorage.setItem('dailyStreak', newStreak);
+        localStorage.setItem('lastDailyDate', now);
+        updateCounter();
+        document.getElementById('dailyStatus').innerHTML = `Бонус дня: +${bonus} XSD (серия ${newStreak} дней)`;
+        alert(`Ежедневный бонус: +${bonus} XSD! Серия: ${newStreak} дней`);
+    }
+
+    // Прочие функции (оставляем как есть, слегка адаптируем)
+    function showJesus() { showModalWithHTML('<h2>👁️ Иисус Христос</h2><img src="assets/jesus-image.png" style="max-width:100%" onerror="this.src=\'https://via.placeholder.com/300\'"><p>«Я есмь путь»</p>'); }
+    function showPrayer() { /* как раньше */ if(confirm('Прочитать молитву?')) { christodollars += 1000; updateCounter(); showModalWithHTML('<h2>Отче наш</h2><p>Отче наш, иже еси на небесех...</p>'); } }
+    function showDonate() { showModalWithHTML('<h2>Пожертвование</h2><p>Сбер: 2202 2085 2363 4203</p><p>После оплаты напишите автору для получения паролей!</p>'); }
+    function showLottery() { showModalWithHTML('<h2>Лотерея</h2><p>Пароль jesus777, шанс 0.1%, билет 300 руб</p><input id="lotPass" placeholder="пароль"><button onclick="playLottery()">Играть</button>'); }
+    function playLottery() { let pass = document.getElementById('lotPass').value; if(pass==='jesus777' && confirm('Оплатили 300 руб?')) { if(Math.random()<0.001){ christodollars+=5000000; updateCounter(); alert('Выигрыш 5 млн XSD');} else alert('Не повезло');} closeModal();}
+    function showChristianTetris() { showModalWithHTML('<h2>Христианский тетрис</h2><p>Скоро будет доступен</p>'); }
+    function showCurrencyConverter() { let btc = christodollars * 100; let rub = christodollars * 1000000; showModalWithHTML(`<h2>Конвертер</h2><p>1 XSD = 100 BTC = 1 000 000 ₽</p><p>Ваши XSD: ${christodollars}<br>BTC: ${btc}<br>RUB: ${rub.toLocaleString()}</p>`); }
+    function showModalWithHTML(html) { let modal = document.getElementById('modal'); let body = document.getElementById('modalBody'); body.innerHTML = html; modal.style.display = 'flex'; }
+    function closeModal(e) { document.getElementById('modal').style.display = 'none'; }
+    function claimReward(taskId, reward, msg) { if(completedTasks[taskId]) alert('Уже получено'); else if(confirm(msg)){ christodollars+=reward; completedTasks[taskId]=true; localStorage.setItem('completedTasks',JSON.stringify(completedTasks)); updateCounter(); alert(`+${reward} XSD`); } }
+    function claimOrderOfGlory() { let pass = document.getElementById('orderPassword').value; if(pass==='777jesus' && confirm('Селфи у креста?')){ christodollars+=1000000; completedTasks['orderOfGlory']=true; localStorage.setItem('completedTasks',JSON.stringify(completedTasks)); updateCounter(); alert('Орден получен +1 000 000 XSD'); } else alert('Неверный пароль или не выполнено условие'); }
+    function bonusClick(event, name, bonus) { event.preventDefault(); if(confirm(`Перейти по ссылке ${name}?`)){ christodollars+=bonus; updateCounter(); window.open(event.target.closest('a').href, '_blank'); } }
+    function showGospelQuote() { let quotes = ['"Блаженны милостивые" (Мф 5:7)','"Я есмь воскресение" (Ин 11:25)']; let q = quotes[Math.floor(Math.random()*quotes.length)]; showModalWithHTML(`<div class="quote-text">${q}</div>`); setTimeout(closeModal,3000); }
+
+    // Инициализация
+    updateCounter();
+    updateBoosterUI();
+    document.getElementById('mainButton').onclick = clickMain;
+    setInterval(() => { if (hasHristomech) updateCounter(); }, 30000);
+</script>
+</body>
+</html>
